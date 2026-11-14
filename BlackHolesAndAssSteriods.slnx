@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/BlackHolesAndAssSteriods/BlackHolesAndAssSteriods.csproj" />
+  <Project Path="tests/BlackHolesAndAssSteriods.Tests/BlackHolesAndAssSteriods.Tests.csproj" />
+</Solution>

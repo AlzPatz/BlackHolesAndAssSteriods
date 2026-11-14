@@ -1,0 +1,53 @@
+using GameTest;
+
+namespace GravityWell;
+
+/// <summary>
+/// The game. A plain class with no window or audio dependency so tests can build it;
+/// YakHost drives it. Gameplay arrives in P2-P5.
+/// </summary>
+public class GravityWell
+{
+    /// <summary>The game's single random generator. Every draw in the port comes from here.</summary>
+    public Random Random { get; }
+
+    public FixedStepClock Clock { get; } = new();
+
+    public InputMap Input { get; } = new();
+
+    public SoundManager? Sound { get; }
+
+    /// <summary>Exit was pressed (Esc / Back); the host shuts down.</summary>
+    public bool ExitRequested { get; private set; }
+
+    /// <summary>A fullscreen toggle was pressed and the host hasn't handled it yet.</summary>
+    public bool FullscreenToggleRequested { get; private set; }
+
+    public GravityWell(int? seed = null, Func<ISoundBackend>? soundFactory = null, string? baseDir = null)
+    {
+        Random = seed is int s ? new Random(s) : new Random();
+        if (soundFactory != null)
+            Sound = SoundManager.Create(soundFactory, baseDir ?? AppContext.BaseDirectory);
+    }
+
+    /// <summary>Runs as many fixed 1/60 s steps as the frame time allows; returns the count.</summary>
+    public int Tick(float frameDt, IInputSource src)
+    {
+        int n = Clock.Advance(frameDt);
+        for (int i = 0; i < n; i++)
+        {
+            Input.Step(src);
+            Update(FixedStepClock.StepSeconds);
+        }
+        return n;
+    }
+
+    /// <summary>Host calls this after toggling fullscreen.</summary>
+    public void AcknowledgeFullscreenToggle() => FullscreenToggleRequested = false;
+
+    protected virtual void Update(float dt)
+    {
+        if (Input.Fired(InputAction.Exit)) ExitRequested = true;
+        if (Input.Fired(InputAction.ToggleFullscreen)) FullscreenToggleRequested = true;
+    }
+}
