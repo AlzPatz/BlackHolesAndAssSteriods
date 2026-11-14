@@ -40,7 +40,7 @@ public sealed class InputMap
 
     private bool[] _prev = new bool[ActionCount];
     private bool[] _cur = new bool[ActionCount];
-    private bool _prevKeyLeft, _curKeyLeft, _prevKeyRight, _curKeyRight;
+    private bool _prevKeyLeft, _curKeyLeft, _prevKeyRight, _curKeyRight, _curKeyUp;
 
     /// <summary>Left-stick spin value, (x - 0.3*sign x) beyond the 0.3 deadzone, else 0.</summary>
     public float SpinValue { get; private set; }
@@ -53,6 +53,15 @@ public sealed class InputMap
 
     /// <summary>Keyboard Right went up this step (clears IsTurnThrust, legacy 1148-1153).</summary>
     public bool KeyRightReleased => _prevKeyRight && !_curKeyRight;
+
+    /// <summary>Keyboard Left is down this step. Raw key only; SpinLeft also fires from the stick.</summary>
+    public bool KeyLeftDown => _curKeyLeft;
+
+    /// <summary>Keyboard Right is down this step. Raw key only; SpinRight also fires from the stick.</summary>
+    public bool KeyRightDown => _curKeyRight;
+
+    /// <summary>Keyboard Up is down this step. Raw key only; Thrust also fires from the stick.</summary>
+    public bool KeyUpDown => _curKeyUp;
 
     public static InputKind KindOf(InputAction a) => ByAction[(int)a].Kind;
 
@@ -71,6 +80,7 @@ public sealed class InputMap
         _prevKeyRight = _curKeyRight;
         _curKeyLeft = s.IsKeyDown(Key.Left);
         _curKeyRight = s.IsKeyDown(Key.Right);
+        _curKeyUp = s.IsKeyDown(Key.Up);
 
         SpinValue = StickX(s.LeftStickX);
         ThrustValue = StickY(s.LeftStickY);

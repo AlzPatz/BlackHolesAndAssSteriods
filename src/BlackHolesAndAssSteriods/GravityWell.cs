@@ -17,6 +17,9 @@ public class GravityWell
 
     public SoundManager? Sound { get; }
 
+    /// <summary>The play-state simulation; draws its rolls from <see cref="Random"/>.</summary>
+    public Simulation Sim { get; }
+
     /// <summary>Exit was pressed (Esc / Back); the host shuts down.</summary>
     public bool ExitRequested { get; private set; }
 
@@ -26,6 +29,7 @@ public class GravityWell
     public GravityWell(int? seed = null, Func<ISoundBackend>? soundFactory = null, string? baseDir = null)
     {
         Random = seed is int s ? new Random(s) : new Random();
+        Sim = new Simulation(Random);
         if (soundFactory != null)
             Sound = SoundManager.Create(soundFactory, baseDir ?? AppContext.BaseDirectory);
     }
@@ -49,5 +53,23 @@ public class GravityWell
     {
         if (Input.Fired(InputAction.Exit)) ExitRequested = true;
         if (Input.Fired(InputAction.ToggleFullscreen)) FullscreenToggleRequested = true;
+
+        // No menu state yet, so the sim runs every fixed step.
+        Sim.Step(dt, new SimInput
+        {
+            KeyLeft = Input.KeyLeftDown,
+            KeyRight = Input.KeyRightDown,
+            KeyUp = Input.KeyUpDown,
+            StickSpin = Input.SpinValue,
+            StickThrust = Input.ThrustValue,
+            Fire = Input.Fired(InputAction.Fire),
+            AddBlackHole = Input.Fired(InputAction.AddBlackHole),
+            RemoveBlackHole = Input.Fired(InputAction.RemoveBlackHole),
+            AsteroidTargetUp = Input.Fired(InputAction.AsteroidTargetUp),
+            AsteroidTargetDown = Input.Fired(InputAction.AsteroidTargetDown),
+            AsteroidTargetZero = Input.Fired(InputAction.AsteroidTargetZero),
+            DetonateAll = Input.Fired(InputAction.DetonateAll),
+            ToggleControlAssist = Input.Fired(InputAction.ToggleControlAssist),
+        });
     }
 }
