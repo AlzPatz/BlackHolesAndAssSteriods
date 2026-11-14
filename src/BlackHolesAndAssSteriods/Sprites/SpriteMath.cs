@@ -37,11 +37,18 @@ public static class SpriteMath
         };
     }
 
-    /// <summary>Centre of the drawn quad in XNA pixels: midpoint of TL and BR.</summary>
+    /// <summary>
+    /// Centre of the drawn quad in XNA pixels: midpoint of TL and BR, i.e.
+    /// at + R(rotation)·(dest.Size/2 − origin·scale). Same maths as <see cref="Corners"/> without
+    /// allocating, because it runs once per sprite per frame.
+    /// </summary>
     public static Vector2 Centre(RectangleF dest, Vector2 texSize, Vector2 originTexPx, float rotation)
     {
-        var c = Corners(dest, texSize, originTexPx, rotation);
-        return (c[0] + c[2]) * 0.5f;
+        float lx = dest.Width * 0.5f - originTexPx.X * (dest.Width / texSize.X);
+        float ly = dest.Height * 0.5f - originTexPx.Y * (dest.Height / texSize.Y);
+        float cos = MathF.Cos(rotation);
+        float sin = MathF.Sin(rotation);
+        return new Vector2(lx * cos - ly * sin + dest.X, lx * sin + ly * cos + dest.Y);
     }
 
     /// <summary>

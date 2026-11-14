@@ -19,20 +19,37 @@ internal sealed class YakHost : IApplication
     private int _lastWindowHeight = -1;
     private bool _fullscreen;
 
-    private readonly bool _spriteTest;
+    private readonly global::GravityWell.LaunchOptions _options;
     private readonly Dictionary<string, ITexture> _textures = new();
     private SpriteLayer? _sprites;
     private IDrawStage? _drawStage;
     private ICamera2D? _camera;
 
-    private YakHost(global::GravityWell.GravityWell game, bool spriteTest)
+    // --capture: one fixed step per Update, a surface readback every CaptureEverySteps steps.
+    public const int CaptureEverySteps = 60;
+    // Provisional: how many extra updates to wait for outstanding readbacks after the last step
+    // before exiting anyway (2 s at 60 Hz; the manager's note says the callback comes a frame later).
+    private const int MaxCaptureWaitUpdates = 120;
+    private readonly IdleInputSource _idle = new();
+    private ISurfaceCopyStage? _captureStage;
+    private int _captureSteps;
+    private int _captureWaitUpdates;
+    private int _capturePendingStep = -1;
+    private readonly Queue<int> _captureOutstanding = new();
+    private readonly object _captureLock = new();
+    private bool _captureConversionReported;
+
+    private YakHost(global::GravityWell.GravityWell game, global::GravityWell.LaunchOptions options)
     {
         _game = game;
-        _spriteTest = spriteTest;
+        _options = options;
     }
 
-    public static void Run(global::GravityWell.GravityWell game, bool spriteTest) =>
-        Launcher.Run(new YakHost(game, spriteTest));
+    public static void Run(global::GravityWell.GravityWell game, global::GravityWell.LaunchOptions options)
+    {
+        if (options.CaptureDir != null) Directory.CreateDirectory(options.CaptureDir);
+        Launcher.Run(new YakHost(game, options));
+    }
 
     public StartupConfig Configure()
     {
@@ -84,11 +101,20 @@ internal sealed class YakHost : IApplication
         // BlendState.Alpha: non-premultiplied SrcAlpha / InvSrcAlpha, as XNA 2's SpriteBlendMode.AlphaBlend.
         _drawStage = yak.Stages.CreateDrawStage(true, BlendState.Alpha);
         _camera = yak.Cameras.CreateCamera2D(Letterbox.VirtualWidth, Letterbox.VirtualHeight, 1f);
+
+        if (_options.Capture)
+        {
+            // The final bool's meaning isn't in the project's Yak2D facts; false is provisional.
+            _captureStage = yak.Stages.CreateSurfaceCopyDataStage(
+                Letterbox.VirtualWidth, Letterbox.VirtualHeight, OnSurfaceData, false);
+        }
         return true;
     }
 
     public bool Update(IServices yak, float timeSinceLastUpdateSeconds)
     {
+        if (_options.Capture) return UpdateCapture(yak);
+
         _input.Refresh(yak.Input);
         _game.Tick(timeSinceLastUpdateSeconds, _input);
         _game.Sound?.Update();
@@ -114,7 +140,8 @@ internal sealed class YakHost : IApplication
         if (_sprites == null || _drawStage == null) return;
 
         _sprites.BeginFrame();
-        if (_spriteTest) SpriteTestScene.Draw(_sprites);
+        if (_options.SpriteTest) SpriteTestScene.Draw(_sprites);
+        else PlayfieldRenderer.Draw(_sprites, _game.Sim, _game.DisplayBackground);
 
         // Position is the quad centre in screen space (centre origin, y up; provisional, see SpriteMath.XnaToYak).
         foreach (var q in _sprites.Quads)
@@ -132,6 +159,14 @@ internal sealed class YakHost : IApplication
         queue.ClearColour(_surface, Colour.Black);
         if (_drawStage != null && _camera != null) queue.Draw(_drawStage, _camera, _surface);
 
+        // --capture: read the finished virtual surface back; OnSurfaceData gets it later.
+        if (_captureStage != null && _capturePendingStep >= 0)
+        {
+            queue.CopySurfaceData(_captureStage, _surface);
+            lock (_captureLock) _captureOutstanding.Enqueue(_capturePendingStep);
+            _capturePendingStep = -1;
+        }
+
         // Black bars, then the virtual surface scaled into the centred viewport.
         queue.ClearColour(windowRenderTarget, Colour.Black);
         if (_viewport != null) queue.SetViewport(_viewport);
@@ -145,6 +180,68 @@ internal sealed class YakHost : IApplication
     }
 
     public void ProcessMessage(FrameworkMessage msg, IServices yak) { }
+
+    /// <summary>
+    /// --capture: ignore real time and run exactly one fixed step per call with no input, mark a
+    /// readback every <see cref="CaptureEverySteps"/> steps, and exit after N steps once no
+    /// readback is outstanding.
+    /// </summary>
+    private bool UpdateCapture(IServices yak)
+    {
+        if (_captureSteps < _options.CaptureFrames)
+        {
+            // FixedStepClock turns exactly StepSeconds into exactly one step.
+            int ran = _game.Tick(FixedStepClock.StepSeconds, _idle);
+            _captureSteps += ran;
+            if (ran > 0 && _captureSteps % CaptureEverySteps == 0) _capturePendingStep = _captureSteps;
+        }
+        _game.Sound?.Update();
+        UpdateViewport(yak);
+
+        if (_game.ExitRequested) return false;
+        if (_captureSteps < _options.CaptureFrames) return true;
+
+        int outstanding;
+        lock (_captureLock) outstanding = _captureOutstanding.Count;
+        if (_capturePendingStep < 0 && outstanding == 0) return false;
+
+        if (++_captureWaitUpdates > MaxCaptureWaitUpdates)
+        {
+            Console.Error.WriteLine($"--capture: exiting with {outstanding} surface readback(s) never returned by Yak2D.");
+            return false;
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// Readback callback for --capture. Should convert the pixels to top-down RGBA bytes and call
+    /// <see cref="CaptureFiles.Write"/>. Not done: TextureData's member names, pixel element type,
+    /// channel order and row direction are not in this project's Yak2D 1.3.0 facts, so the
+    /// conversion is left out rather than guessed and no PNG is written.
+    /// </summary>
+    private void OnSurfaceData(TextureData data)
+    {
+        int step;
+        lock (_captureLock)
+            step = _captureOutstanding.Count > 0 ? _captureOutstanding.Dequeue() : -1;
+
+        if (!_captureConversionReported)
+        {
+            _captureConversionReported = true;
+            Console.Error.WriteLine(
+                $"--capture: surface readback for step {step} arrived, but no PNG was written: the Yak2D " +
+                "TextureData pixel layout is not known to this build, so the RGBA conversion is missing.");
+        }
+    }
+
+    /// <summary>No keys, no buttons, sticks at rest: the --capture input.</summary>
+    private sealed class IdleInputSource : IInputSource
+    {
+        public float LeftStickX => 0f;
+        public float LeftStickY => 0f;
+        public bool IsKeyDown(Key k) => false;
+        public bool IsPadButtonDown(PadButton b) => false;
+    }
 
     private void UpdateViewport(IServices yak)
     {

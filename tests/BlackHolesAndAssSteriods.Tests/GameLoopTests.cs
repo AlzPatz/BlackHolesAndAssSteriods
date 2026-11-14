@@ -42,6 +42,46 @@ public class GameLoopTests
     }
 
     [Fact]
+    public void F3ReleaseTogglesNebulaWhichStartsOff()
+    {
+        var game = new Game(seed: 1);
+        var src = new FakeInputSource();
+        Assert.False(game.DisplayBackground);
+
+        src.Keys.Add(Key.F3);
+        game.Tick(1f / 60f, src);
+        Assert.False(game.DisplayBackground); // fires on release, like the original
+
+        src.Keys.Remove(Key.F3);
+        game.Tick(1f / 60f, src);
+        Assert.True(game.DisplayBackground);
+
+        src.Keys.Add(Key.F3);
+        game.Tick(1f / 60f, src);
+        src.Keys.Remove(Key.F3);
+        game.Tick(1f / 60f, src);
+        Assert.False(game.DisplayBackground);
+    }
+
+    [Fact]
+    public void LaunchOptionsParseCaptureAndSpriteTest()
+    {
+        var none = global::GravityWell.LaunchOptions.Parse([]);
+        Assert.False(none.SpriteTest);
+        Assert.False(none.Capture);
+
+        var cap = global::GravityWell.LaunchOptions.Parse(["--capture", "out", "--frames", "600"]);
+        Assert.True(cap.Capture);
+        Assert.Equal("out", cap.CaptureDir);
+        Assert.Equal(600, cap.CaptureFrames);
+        Assert.False(cap.SpriteTest);
+
+        Assert.True(global::GravityWell.LaunchOptions.Parse(["--sprite-test"]).SpriteTest);
+        Assert.Throws<ArgumentException>(() => global::GravityWell.LaunchOptions.Parse(["--capture", "out"]));
+        Assert.Throws<ArgumentException>(() => global::GravityWell.LaunchOptions.Parse(["--capture", "out", "--frames", "x"]));
+    }
+
+    [Fact]
     public void GameRunsWithSilentSoundWhenBackendThrows()
     {
         var game = new Game(seed: 1, soundFactory: () => throw new Exception("no device"));

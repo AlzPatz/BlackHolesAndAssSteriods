@@ -26,6 +26,9 @@ public class GravityWell
     /// <summary>A fullscreen toggle was pressed and the host hasn't handled it yet.</summary>
     public bool FullscreenToggleRequested { get; private set; }
 
+    /// <summary>Draw the Neb background; F3 / right stick toggles it, off at start (138, 1105-1135).</summary>
+    public bool DisplayBackground { get; private set; }
+
     public GravityWell(int? seed = null, Func<ISoundBackend>? soundFactory = null, string? baseDir = null)
     {
         Random = seed is int s ? new Random(s) : new Random();
@@ -53,6 +56,7 @@ public class GravityWell
     {
         if (Input.Fired(InputAction.Exit)) ExitRequested = true;
         if (Input.Fired(InputAction.ToggleFullscreen)) FullscreenToggleRequested = true;
+        if (Input.Fired(InputAction.ToggleNebula)) DisplayBackground = !DisplayBackground;
 
         // No menu state yet, so the sim runs every fixed step.
         Sim.Step(dt, new SimInput

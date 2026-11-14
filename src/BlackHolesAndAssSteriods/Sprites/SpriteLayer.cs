@@ -45,6 +45,14 @@ public sealed class SpriteLayer
         _drawIndex = 0;
     }
 
+    /// <summary>Source size in pixels of a loaded texture (XNA's Texture2D.Width/Height).</summary>
+    public Vector2 SizeOf(string texture)
+    {
+        if (!_textureSizes.TryGetValue(texture, out var size))
+            throw new KeyNotFoundException($"Unknown texture '{texture}'.");
+        return size;
+    }
+
     /// <summary>
     /// Like XNA's <c>Draw(texture, dest, null, tint, rotation, origin, SpriteEffects.None, depth)</c>:
     /// dest.X/Y is where the origin (in source-texture pixels) lands; rotation is clockwise radians about it.
