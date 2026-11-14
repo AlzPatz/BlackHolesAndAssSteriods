@@ -96,7 +96,7 @@ internal sealed class YakHost : IApplication
         if (_game.FullscreenToggleRequested)
         {
             _fullscreen = !_fullscreen;
-            DisplayApi.SetState(yak.Display, _fullscreen);
+            yak.Display.SetDisplayState(_fullscreen ? DisplayState.BorderlessFullScreen : DisplayState.Normal);
             _game.AcknowledgeFullscreenToggle();
         }
 
@@ -148,7 +148,9 @@ internal sealed class YakHost : IApplication
 
     private void UpdateViewport(IServices yak)
     {
-        if (!DisplayApi.TryGetWindowSize(yak.Display, out int w, out int h))
+        int w = (int)yak.Display.WindowResolutionWidth;
+        int h = (int)yak.Display.WindowResolutionHeight;
+        if (w <= 0 || h <= 0)
         {
             w = Letterbox.VirtualWidth;
             h = Letterbox.VirtualHeight;
@@ -161,101 +163,6 @@ internal sealed class YakHost : IApplication
         _viewport = r.Width > 0 && r.Height > 0
             ? yak.Stages.CreateViewport((uint)r.X, (uint)r.Y, (uint)r.Width, (uint)r.Height)
             : null;
-    }
-
-    /// <summary>
-    /// Window-size and fullscreen calls on Yak2D's <see cref="IDisplay"/>. The exact 1.3.0 member names
-    /// could not be read from the run's workspace (guessed names SetWindowState/WindowWidth/WindowHeight
-    /// failed to compile), so members are found once by signature: a void method taking a single
-    /// <see cref="DisplayState"/>, and numeric Width/Height properties or parameterless methods whose
-    /// names mention the window/current resolution. Provisional: replace with direct calls once the
-    /// real names are confirmed. A missing member is reported on stderr once, not silently ignored.
-    /// </summary>
-    private static class DisplayApi
-    {
-        private static bool _resolved;
-        private static System.Reflection.MethodInfo? _setState;
-        private static Func<object, object?>? _width;
-        private static Func<object, object?>? _height;
-
-        public static void SetState(IDisplay display, bool fullscreen)
-        {
-            Resolve();
-            if (_setState == null) return;
-            _setState.Invoke(display, new object[] { PickState(fullscreen) });
-        }
-
-        public static bool TryGetWindowSize(IDisplay display, out int width, out int height)
-        {
-            Resolve();
-            width = height = 0;
-            if (_width == null || _height == null) return false;
-            width = Convert.ToInt32(_width(display));
-            height = Convert.ToInt32(_height(display));
-            return width > 0 && height > 0;
-        }
-
-        private static DisplayState PickState(bool fullscreen)
-        {
-            var values = Enum.GetValues<DisplayState>();
-            if (!fullscreen)
-                return values.FirstOrDefault(v => v.ToString() == "Normal", DisplayState.Normal);
-            return values.FirstOrDefault(v => v.ToString().Contains("Borderless", StringComparison.OrdinalIgnoreCase),
-                   values.FirstOrDefault(v => v.ToString().Contains("FullScreen", StringComparison.OrdinalIgnoreCase),
-                   DisplayState.Normal));
-        }
-
-        private static IEnumerable<Type> InterfaceTypes() =>
-            new[] { typeof(IDisplay) }.Concat(typeof(IDisplay).GetInterfaces());
-
-        private static bool IsNumeric(Type t) =>
-            t == typeof(int) || t == typeof(uint) || t == typeof(float) || t == typeof(double) ||
-            t == typeof(long) || t == typeof(ulong);
-
-        private static bool IsExcluded(string name) =>
-            name.Contains("Monitor", StringComparison.OrdinalIgnoreCase) ||
-            name.Contains("Desktop", StringComparison.OrdinalIgnoreCase) ||
-            name.Contains("Max", StringComparison.OrdinalIgnoreCase) ||
-            name.Contains("Min", StringComparison.OrdinalIgnoreCase) ||
-            name.Contains("Position", StringComparison.OrdinalIgnoreCase);
-
-        private static Func<object, object?>? FindDimension(string dimension)
-        {
-            foreach (var t in InterfaceTypes())
-            {
-                foreach (var p in t.GetProperties())
-                {
-                    if (p.CanRead && IsNumeric(p.PropertyType) && !IsExcluded(p.Name) &&
-                        p.Name.Contains(dimension, StringComparison.OrdinalIgnoreCase))
-                        return o => p.GetValue(o);
-                }
-                foreach (var m in t.GetMethods())
-                {
-                    if (!m.IsSpecialName && m.GetParameters().Length == 0 && IsNumeric(m.ReturnType) &&
-                        !IsExcluded(m.Name) && m.Name.Contains(dimension, StringComparison.OrdinalIgnoreCase))
-                        return o => m.Invoke(o, null);
-                }
-            }
-            return null;
-        }
-
-        private static void Resolve()
-        {
-            if (_resolved) return;
-            _resolved = true;
-
-            _setState = InterfaceTypes()
-                .SelectMany(t => t.GetMethods())
-                .FirstOrDefault(m => !m.IsSpecialName && m.GetParameters() is { Length: 1 } ps &&
-                                     ps[0].ParameterType == typeof(DisplayState));
-            _width = FindDimension("Width");
-            _height = FindDimension("Height");
-
-            if (_setState == null)
-                Console.Error.WriteLine("YakHost: no IDisplay method taking DisplayState found; fullscreen toggle unavailable.");
-            if (_width == null || _height == null)
-                Console.Error.WriteLine("YakHost: no IDisplay window width/height member found; letterbox assumes 1024x768.");
-        }
     }
 
     /// <summary>Maps our keys and pad buttons to Yak2D's, reading the first connected gamepad.</summary>
