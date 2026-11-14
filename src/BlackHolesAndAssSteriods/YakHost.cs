@@ -19,12 +19,20 @@ internal sealed class YakHost : IApplication
     private int _lastWindowHeight = -1;
     private bool _fullscreen;
 
-    private YakHost(global::GravityWell.GravityWell game)
+    private readonly bool _spriteTest;
+    private readonly Dictionary<string, ITexture> _textures = new();
+    private SpriteLayer? _sprites;
+    private IDrawStage? _drawStage;
+    private ICamera2D? _camera;
+
+    private YakHost(global::GravityWell.GravityWell game, bool spriteTest)
     {
         _game = game;
+        _spriteTest = spriteTest;
     }
 
-    public static void Run(global::GravityWell.GravityWell game) => Launcher.Run(new YakHost(game));
+    public static void Run(global::GravityWell.GravityWell game, bool spriteTest) =>
+        Launcher.Run(new YakHost(game, spriteTest));
 
     public StartupConfig Configure()
     {
@@ -59,6 +67,23 @@ internal sealed class YakHost : IApplication
         _lastWindowWidth = -1;
         _lastWindowHeight = -1;
         _viewport = null;
+
+        // Throws FileNotFoundException naming the missing PNG: startup fails loudly.
+        var paths = TextureTable.ResolvePaths(Path.Combine(AppContext.BaseDirectory, "assets", "textures"));
+        var sizes = new Dictionary<string, System.Numerics.Vector2>(paths.Count);
+        _textures.Clear();
+        foreach (var (name, path) in paths)
+        {
+            // Plain loader: no flip, no premultiply (Yak2D 1.3.0 loads the right way up).
+            using (var stream = File.OpenRead(path))
+                _textures[name] = yak.Surfaces.LoadTexture(stream, SamplerType.Linear, false);
+            sizes[name] = TextureTable.ReadPngSize(path);
+        }
+        _sprites = new SpriteLayer(sizes);
+
+        // BlendState.Alpha: non-premultiplied SrcAlpha / InvSrcAlpha, as XNA 2's SpriteBlendMode.AlphaBlend.
+        _drawStage = yak.Stages.CreateDrawStage(true, BlendState.Alpha);
+        _camera = yak.Cameras.CreateCamera2D(Letterbox.VirtualWidth, Letterbox.VirtualHeight, 1f);
         return true;
     }
 
@@ -84,13 +109,28 @@ internal sealed class YakHost : IApplication
     public void PreDrawing(IServices yak, float timeSinceLastDrawSeconds, float timeSinceLastUpdateSeconds) { }
 
     public void Drawing(IDrawing drawing, IFps fps, IInput input, ICoordinateTransforms transforms,
-                        float timeSinceLastDrawSeconds, float timeSinceLastUpdateSeconds) { }
+                        float timeSinceLastDrawSeconds, float timeSinceLastUpdateSeconds)
+    {
+        if (_sprites == null || _drawStage == null) return;
+
+        _sprites.BeginFrame();
+        if (_spriteTest) SpriteTestScene.Draw(_sprites);
+
+        // Position is the quad centre in screen space (centre origin, y up; provisional, see SpriteMath.XnaToYak).
+        foreach (var q in _sprites.Quads)
+        {
+            drawing.Helpers.DrawTexturedQuad(_drawStage, CoordinateSpace.Screen, _textures[q.Texture], q.Tint,
+                q.CentreYak, q.Width, q.Height, q.Depth, q.Layer, q.Rotation,
+                0f, 0f, 1f, 1f, TextureCoordinateMode.None);
+        }
+    }
 
     public void Rendering(IRenderQueue queue, IRenderTarget windowRenderTarget)
     {
         if (_surface == null) return;
 
         queue.ClearColour(_surface, Colour.Black);
+        if (_drawStage != null && _camera != null) queue.Draw(_drawStage, _camera, _surface);
 
         // Black bars, then the virtual surface scaled into the centred viewport.
         queue.ClearColour(windowRenderTarget, Colour.Black);
