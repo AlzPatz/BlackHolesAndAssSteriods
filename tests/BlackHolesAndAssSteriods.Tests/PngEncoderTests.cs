@@ -97,6 +97,18 @@ public class PngEncoderTests
     }
 
     [Fact]
+    public void ToRgbaBytesTruncatesAndForcesOpaqueAlpha()
+    {
+        var pixels = new[]
+        {
+            new System.Numerics.Vector4(1f, 0f, 0f, 1f),
+            new System.Numerics.Vector4(0f, 0.5f, 1f, 0.2f),
+        };
+        // 0.5 * 255 = 127.5 truncates to 127; alpha 0.2 is forced to 255.
+        Assert.Equal(new byte[] { 255, 0, 0, 255, 0, 127, 255, 255 }, CaptureFiles.ToRgbaBytes(pixels, 2, 1));
+    }
+
+    [Fact]
     public void WrongPixelCountThrows() =>
         Assert.Throws<ArgumentException>(() => PngEncoder.Encode(W, H, new byte[W * H * 4 - 1]));
 }

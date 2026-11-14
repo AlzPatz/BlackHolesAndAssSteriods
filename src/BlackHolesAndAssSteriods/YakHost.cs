@@ -37,7 +37,6 @@ internal sealed class YakHost : IApplication
     private int _capturePendingStep = -1;
     private readonly Queue<int> _captureOutstanding = new();
     private readonly object _captureLock = new();
-    private bool _captureConversionReported;
 
     private YakHost(global::GravityWell.GravityWell game, global::GravityWell.LaunchOptions options)
     {
@@ -214,10 +213,8 @@ internal sealed class YakHost : IApplication
     }
 
     /// <summary>
-    /// Readback callback for --capture. Should convert the pixels to top-down RGBA bytes and call
-    /// <see cref="CaptureFiles.Write"/>. Not done: TextureData's member names, pixel element type,
-    /// channel order and row direction are not in this project's Yak2D 1.3.0 facts, so the
-    /// conversion is left out rather than guessed and no PNG is written.
+    /// Readback callback for --capture: converts the pixels (Yak2D 1.3.0 TextureData: normalised
+    /// RGBA Vector4s, top-left first) to RGBA bytes and writes frame_&lt;step&gt;.png.
     /// </summary>
     private void OnSurfaceData(TextureData data)
     {
@@ -225,13 +222,10 @@ internal sealed class YakHost : IApplication
         lock (_captureLock)
             step = _captureOutstanding.Count > 0 ? _captureOutstanding.Dequeue() : -1;
 
-        if (!_captureConversionReported)
-        {
-            _captureConversionReported = true;
-            Console.Error.WriteLine(
-                $"--capture: surface readback for step {step} arrived, but no PNG was written: the Yak2D " +
-                "TextureData pixel layout is not known to this build, so the RGBA conversion is missing.");
-        }
+        if (step < 0 || _options.CaptureDir == null) return;
+        int w = (int)data.Width, h = (int)data.Height;
+        var rgba = CaptureFiles.ToRgbaBytes(data.Pixels, w, h);
+        CaptureFiles.Write(_options.CaptureDir, step, w, h, rgba);
     }
 
     /// <summary>No keys, no buttons, sticks at rest: the --capture input.</summary>
