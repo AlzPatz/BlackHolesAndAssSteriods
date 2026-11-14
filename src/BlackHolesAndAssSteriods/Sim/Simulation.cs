@@ -32,12 +32,10 @@ public record struct SimInput
 
 /// <summary>
 /// The play-state simulation of legacy/GravityWell.cs as plain C#: ship, black holes, gravity,
-/// motion, asteroid / bullet / mini rock spawning and wrap. Names and values follow the
-/// original; bare line numbers in comments point into legacy/GravityWell.cs.
-///
-/// Not implemented here (P3b): CheckForCollisions, swallowing, explosions, and the removal
-/// of bullets and mini rocks that enter a hole's 0.6*radius sphere (2227-2238, 2360-2387).
-/// Until then mini rocks gather at hole centres.
+/// motion, asteroid / bullet / mini rock spawning and wrap, collisions, swallowing, explosions
+/// and debris. Names and values follow the original; bare line numbers in comments point into
+/// legacy/GravityWell.cs. Sounds leave the simulation only as strings in
+/// <see cref="SoundEvents"/>; the simulation never touches audio or graphics.
 /// </summary>
 public sealed class Simulation
 {
@@ -80,8 +78,30 @@ public sealed class Simulation
 
     public const int ShipDimension = 50;
 
+    // Collision and explosion constants (140-164, 186, 196).
+    public const float BoundarySphereFactor = 0.85f;
+    public const float BHBoundaryShereFactor = 0.4f;
+    public const float BHBoundaryShereFactorCentre = 0.13f;
+    public const float DistanceInBlackHoleFactor = 0.6f;
+    public const float AsteroidBlackHoleFallSizeScaler = 1.05f;
+    public const float AsteroidBalckHoleFallSpeedScaler = 1.45f;
+    public const float BlackHoleMassAdditionScaleFactor = 0.0005f;
+    public const float TimeOfRedAsteroid = 0.07f;
+    public const float BulletStrength = 60.0f;
+    public const float ExpRockSpeedFactor = 4.7f;
+    public const float NumExpRocks = 0.6f;
+    public const float TimeInSecondsBetweenAsteroidFrames = 0.015f;
+    public const int BulletSize = 6;
+
     // Mutable game state with the original names.
     public bool ControlAssist = true;
+    public int NumberOfAsteroidsDestroyed = 0;
+
+    /// <summary>
+    /// Sound outlet: the cue names ("explosion", "exphitast") the original played during the
+    /// last Step, in order. Cleared at the start of every Step; the game drains it after.
+    /// </summary>
+    public List<string> SoundEvents { get; } = new();
     /// <summary>The asteroid target count; PageUp/PageDown/Home change it.</summary>
     public int NumberOfAsteroids = 20;
     public float TimeBetweenBulletSum = 0.0f;
@@ -122,12 +142,14 @@ public sealed class Simulation
     /// original changed inside Draw, in draw order.</summary>
     public void Step(float dt, in SimInput input)
     {
+        SoundEvents.Clear();
+
         SpeedOfShip = (float)Math.Sqrt((double)(xspeed * xspeed) + (yspeed * yspeed));
         Gamma = (float)Math.Sqrt((double)(1 - (((SpeedOfShip * SpeedOfShip)) / ((SpeedOfLight * SpeedOfLight)))));
         CheckAsteroidCount();
 
         CalculateGravity(dt);
-        // CheckForCollisions (804) arrives with P3b.
+        CheckForCollisions();
         RemoveDeadObjects();
 
         CheckForMiniRocks();
@@ -356,11 +378,204 @@ public sealed class Simulation
         }
     }
 
+    /// <summary>Relative asteroid mass (2512): integer D/2 and 3.141, not pi.</summary>
+    internal static float AsteroidMass(Asteroid A) =>
+        (float)(A.Density * (4.0 / 3.0) * 3.141 * ((A.Diameter / 2) * (A.Diameter / 2) * (A.Diameter / 2)));
+
+    /// <summary>
+    /// Bullet / mini rock inside a hole (2228-2235, 2361-2368): the hole sphere has radius
+    /// (D/2)*0.6 with integer D/2; the body sphere has the given radius.
+    /// </summary>
+    internal static bool InsideHole(BlackHole BH, float x, float y, int radius) =>
+        SpheresOverlap(BH.XPosition, BH.YPosition, (BH.Diameter / 2) * DistanceInBlackHoleFactor, x, y, radius);
+
+    // Debris burst (2540-2562, 2674-2696). Two draws per rock from the one seeded Random,
+    // angle first, then the speed scaler; the original built its own unseeded generator (2494).
+    private void SpawnDebris(Asteroid AST)
+    {
+        float Angle;
+        float RockSpeedScaler;
+        float RndXS;
+        float RndYS;
+
+        for (int i = 0; i < (int)(AST.Diameter * NumExpRocks); i++)
+        {
+            Angle = (float)(.01 + (random.NextDouble() * Math.PI * 2 * .95));
+            RockSpeedScaler = (float)random.NextDouble() + 1.0f;
+
+            RndXS = (float)(AST.XSpeed + (AST.Diameter / RockSpeedScaler * ExpRockSpeedFactor * Math.Sin(Angle)));
+            RndYS = (float)(AST.YSpeed - (AST.Diameter / RockSpeedScaler * ExpRockSpeedFactor * Math.Cos(Angle)));
+
+            MiniRockList.Add(new MiniRock(AST.XPosition, AST.YPosition, RndXS, RndYS));
+        }
+    }
+
+    /// <summary>Elastic asteroid-asteroid bounce and separation (2728-2775).</summary>
+    internal static void ResolveAsteroidCollision(Asteroid AST, Asteroid AST2, float ASTMass, float AST2Mass)
+    {
+        Vector2 d = new(AST.XPosition - AST2.XPosition, AST.YPosition - AST2.YPosition);
+        float Distance = d.Length();
+
+        // Deliberate deviation from 2768: the original computes the separation distance as
+        // (x1 - x2) / UnitDistance.X, which is NaN or infinite on an exactly vertical contact
+        // or coincident centres. The port uses |c1 - c2|, equal to the original whenever
+        // n.X != 0, and skips the pair when the centres coincide.
+        if (Distance == 0) return;
+
+        Vector2 UnitDistance = d / Distance;
+
+        Vector2 ASTVelocity = new(AST.XSpeed, AST.YSpeed);
+        Vector2 AST2Velocity = new(AST2.XSpeed, AST2.YSpeed);
+
+        float ASTComponent = Vector2.Dot(ASTVelocity, UnitDistance);
+        float AST2Component = Vector2.Dot(AST2Velocity, UnitDistance);
+
+        float optimizedP = (float)((2.0 * (ASTComponent - AST2Component)) / (ASTMass + AST2Mass));
+
+        Vector2 NewASTVelocity = ASTVelocity - (optimizedP * AST2Mass * UnitDistance);
+        Vector2 NewAST2Velocity = AST2Velocity + (optimizedP * ASTMass * UnitDistance);
+
+        AST.XSpeed = NewASTVelocity.X;
+        AST.YSpeed = NewASTVelocity.Y;
+
+        AST2.XSpeed = NewAST2Velocity.X;
+        AST2.YSpeed = NewAST2Velocity.Y;
+
+        AST.VelocityVectorX = AST.XSpeed;
+        AST.VelocityVectorY = AST.YSpeed;
+
+        AST2.VelocityVectorX = AST2.XSpeed;
+        AST2.VelocityVectorY = AST2.YSpeed;
+
+        float NumberToCorrect = (((AST.Diameter / 2) + (AST2.Diameter / 2)) * BoundarySphereFactor) - Distance;
+
+        AST.XPosition = AST.XPosition + (NumberToCorrect * UnitDistance.X);
+        AST.YPosition = AST.YPosition + (NumberToCorrect * UnitDistance.Y);
+        AST2.XPosition = AST2.XPosition - (NumberToCorrect * UnitDistance.X);
+        AST2.YPosition = AST2.YPosition - (NumberToCorrect * UnitDistance.Y);
+    }
+
+    // 2490-2786. The ship is never tested, as in the original.
+    internal void CheckForCollisions()
+    {
+        foreach (Asteroid AST in AsteroidList)
+        {
+            if ((AST.Alive == true) || (AST.HitByAsteroid == true))
+            {
+                // The original's BoundingSphere BAsteroid (2510): taken once, before any change.
+                float astX = AST.XPosition;
+                float astY = AST.YPosition;
+                float astR = (AST.Diameter * BoundarySphereFactor) / 2;
+                float ASTMass = AsteroidMass(AST);
+
+                // Ordered to explode, or falling into a hole (2517-2575).
+                if (AST.Health < 0)
+                {
+                    AST.Alive = false;
+                    AST.RotationSpeed = 0;
+                    AST.JustHit = false;
+
+                    if (AST.HitByAsteroid == false)
+                    {
+                        // Detonation: no sound on this path.
+                        NumberOfAsteroidsDestroyed += 1;
+
+                        if (AST.HaveExploded == false)
+                        {
+                            AST.HaveExploded = true;
+                            SpawnDebris(AST);
+                        }
+                    }
+                    else
+                    {
+                        // Swallowed: shrink and slow every step while it falls in.
+                        AST.Diameter = (int)((double)AST.Diameter / AsteroidBlackHoleFallSizeScaler);
+                        AST.XSpeed = AST.XSpeed / AsteroidBalckHoleFallSpeedScaler;
+                        AST.YSpeed = AST.YSpeed / AsteroidBalckHoleFallSpeedScaler;
+                    }
+                }
+
+                // Evaluated once; the bullet and asteroid loops sit inside it as in the original.
+                if (AST.HitByAsteroid == false)
+                {
+                    // Holes (2589-2625).
+                    foreach (BlackHole BH in BlackHoleList)
+                    {
+                        if (SpheresOverlap(astX, astY, astR, BH.XPosition, BH.YPosition, (BH.Diameter * BHBoundaryShereFactor) / 2))
+                        {
+                            if (AST.Health >= 0) SoundEvents.Add("exphitast");
+                            AST.Health = -1;
+                            AST.HitByAsteroid = true;
+
+                            BH.Mass += BlackHoleMassAdditionScaleFactor * AsteroidMass(AST);
+
+                            if (SpheresOverlap(astX, astY, astR, BH.XPosition, BH.YPosition, (BH.Diameter * BHBoundaryShereFactorCentre) / 2))
+                            {
+                                AST.HasHitCentre = true;
+                            }
+
+                            BH.CalculateNewDiameterAndRectangle();
+                        }
+                    }
+
+                    // Bullets (2633-2706).
+                    foreach (Bullet BUL in BulletList)
+                    {
+                        if (SpheresOverlap(astX, astY, astR, BUL.XPosition, BUL.YPosition, (BulletSize * BoundarySphereFactor) / 2) && (BUL.Alive == true))
+                        {
+                            if (AST.Health > 0.0f)
+                            {
+                                AST.Health = AST.Health - BulletStrength;
+                                AST.JustHit = true;
+                                AST.JustHitTimer = 0.0f;
+
+                                AST.Alive = true;
+                                BUL.Alive = false;
+                            }
+                            if (AST.Health <= 0.0f)
+                            {
+                                NumberOfAsteroidsDestroyed += 1;
+                                SoundEvents.Add("explosion");
+
+                                // Quirk kept from 2660: the killing bullet survives and flies on.
+                                BUL.Alive = true;
+                                AST.Alive = false;
+
+                                AST.RotationSpeed = 0;
+                                AST.JustHit = false;
+
+                                if (AST.HaveExploded == false)
+                                {
+                                    AST.HaveExploded = true;
+                                    SpawnDebris(AST);
+                                }
+                            }
+                        }
+                    }
+
+                    // Other asteroids (2710-2784), only when both are Alive.
+                    foreach (Asteroid AST2 in AsteroidList)
+                    {
+                        if (AST != AST2)
+                        {
+                            if (SpheresOverlap(AST2.XPosition, AST2.YPosition, (AST2.Diameter * BoundarySphereFactor) / 2, astX, astY, astR)
+                                && (AST.Alive == true) && (AST2.Alive == true))
+                            {
+                                ResolveAsteroidCollision(AST, AST2, ASTMass, AsteroidMass(AST2));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // 2791-2858. Filters instead of the original's index-shifting RemoveAt loop.
     private void RemoveDeadObjects()
     {
         AsteroidList.RemoveAll(A => A.TrueDead);
         BulletList.RemoveAll(B => !B.Alive);
+        MiniRockList.RemoveAll(MR => !MR.Alive);
     }
 
     // 1824-1907: one edge rock at rest per step while under 300; past 2500 drop the oldest.
@@ -562,6 +777,12 @@ public sealed class Simulation
             {
                 A.Alive = false;
             }
+
+            // Inside a hole (2227-2238): flagged here, removed by the next RemoveDeadObjects.
+            foreach (BlackHole BH in BlackHoleList)
+            {
+                if (InsideHole(BH, A.XPosition, A.YPosition, BulletSize / 2)) A.Alive = false;
+            }
         }
 
         // Asteroids (2249-2333).
@@ -619,14 +840,16 @@ public sealed class Simulation
             }
         }
 
-        // Mini rocks: move, then drop any 300 px off-screen (2346-2358, 2395-2408).
+        // Mini rocks: move, then drop any 300 px off-screen or inside a hole
+        // (2346-2390, 2395-2408).
         foreach (MiniRock MR in MiniRockList)
         {
             MR.XPosition += MR.XSpeed * dt;
             MR.YPosition += MR.YSpeed * dt;
         }
         MiniRockList.RemoveAll(MR =>
-            (MR.XPosition < -(300)) || (MR.XPosition > Width + (300)) || (MR.YPosition < -(300)) || (MR.YPosition > Height + (300)));
+            (MR.XPosition < -(300)) || (MR.XPosition > Width + (300)) || (MR.YPosition < -(300)) || (MR.YPosition > Height + (300))
+            || BlackHoleList.Exists(BH => InsideHole(BH, MR.XPosition, MR.YPosition, MiniRockSize / 2)));
 
         // Ship rotation (2424-2428).
         ShipRotation += (float)((Math.PI) * RotationSpeed * dt);
@@ -713,13 +936,48 @@ public sealed class Simulation
             }
         }
 
-        // Asteroid spin, radians per frame (1649-1652).
+        // Asteroid spin, radians per frame (1649-1652), then red flash and explosion
+        // frames (1655-1718).
         foreach (Asteroid AST in AsteroidList)
         {
             AST.RotationAngle += AST.RotationSpeed;
 
             if (AST.RotationAngle > (2 * Math.PI)) AST.RotationAngle -= (float)(2 * Math.PI);
             if (AST.RotationAngle < 0) AST.RotationAngle += (float)(2 * Math.PI);
+
+            if (AST.Alive == true)
+            {
+                // P4 draws it Red while JustHit.
+                if (AST.JustHit == true)
+                {
+                    AST.JustHitTimer += dt;
+                    if (AST.JustHitTimer > TimeOfRedAsteroid) AST.JustHit = false;
+                }
+            }
+            else if (AST.TrueDead != true)
+            {
+                AST.FrameCount += dt;
+
+                if (AST.FrameCount > TimeInSecondsBetweenAsteroidFrames * (AST.Diameter / 2) / 80.0f)
+                {
+                    AST.FrameCount = 0.0f;
+
+                    // Frame 4 is shown three times.
+                    if ((AST.Frame == 4) && (AST.HaveExtraFrame < 2))
+                    {
+                        --AST.Frame;
+                        AST.HaveExtraFrame++;
+                    }
+
+                    ++AST.Frame;
+                    if (AST.Frame > 27)
+                    {
+                        AST.HaveExtraFrame = 0;
+                        AST.Alive = false;
+                        AST.TrueDead = true;
+                    }
+                }
+            }
         }
     }
 }

@@ -1,9 +1,10 @@
 namespace GameTest;
 
 /// <summary>
-/// Port of legacy/Asteroid.cs without the XNA Color and Rectangle fields. Collision-only
-/// state (CanHit, JustHit, HaveExploded, timers) arrives with P3b; HitByAsteroid,
-/// HasHitCentre and Health are kept because gravity reads them.
+/// Port of legacy/Asteroid.cs without the XNA Color and Rectangle fields. Keeps the
+/// collision and explosion state the simulation reads: Health, HitByAsteroid, HasHitCentre,
+/// JustHit / JustHitTimer (red flash), HaveExploded (debris spawned once) and
+/// Frame / FrameCount / HaveExtraFrame (explosion animation).
 /// </summary>
 public class Asteroid
 {
@@ -33,6 +34,12 @@ public class Asteroid
     bool hashitcentre = false;
 
     float health = 0;
+
+    // Asteroid.cs:41-46.
+    bool justhit = false;
+    float justhittimer = 0.0f;
+    bool haveexploded = false;
+    int haveextraframe = 0;
 
     int frame = 0;
     float framecount = 0;
@@ -170,5 +177,29 @@ public class Asteroid
     {
         get { return type; }
         set { type = value; }
+    }
+
+    public bool JustHit
+    {
+        get { return justhit; }
+        set { justhit = value; }
+    }
+
+    public float JustHitTimer
+    {
+        get { return justhittimer; }
+        set { justhittimer = value; }
+    }
+
+    public bool HaveExploded
+    {
+        get { return haveexploded; }
+        set { haveexploded = value; }
+    }
+
+    public int HaveExtraFrame
+    {
+        get { return haveextraframe; }
+        set { haveextraframe = value; }
     }
 }
