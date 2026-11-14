@@ -1,0 +1,338 @@
+﻿<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{354031E6-B871-427B-B77D-BE2FEB0D5936}</ProjectGuid>
+    <ProjectTypeGuids>{6D335F3A-9D43-41b4-9D22-F6F17C4BE596};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">x86</Platform>
+    <OutputType>WinExe</OutputType>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <RootNamespace>GameTest</RootNamespace>
+    <AssemblyName>GameTest</AssemblyName>
+    <XnaFrameworkVersion>v2.0</XnaFrameworkVersion>
+    <XnaPlatform>Windows</XnaPlatform>
+    <ApplicationIcon>Game.ico</ApplicationIcon>
+    <GenerateManifests>true</GenerateManifests>
+    <IsWebBootstrapper>false</IsWebBootstrapper>
+    <Thumbnail>GameThumbnail.png</Thumbnail>
+    <XnaCrossPlatformGroupID>{7ccb3a64-aef5-4d94-8272-252a939c9503}</XnaCrossPlatformGroupID>
+    <Install>true</Install>
+    <InstallFrom>Disk</InstallFrom>
+    <UpdateEnabled>false</UpdateEnabled>
+    <UpdateMode>Foreground</UpdateMode>
+    <UpdateInterval>7</UpdateInterval>
+    <UpdateIntervalUnits>Days</UpdateIntervalUnits>
+    <UpdatePeriodically>false</UpdatePeriodically>
+    <UpdateRequired>false</UpdateRequired>
+    <MapFileExtensions>true</MapFileExtensions>
+    <ApplicationVersion>1.0.0.%2a</ApplicationVersion>
+    <BootstrapperEnabled>true</BootstrapperEnabled>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|x86' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\x86\Debug</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+    <NoStdLib>true</NoStdLib>
+    <UseVSHostingProcess>false</UseVSHostingProcess>
+    <PlatformTarget>x86</PlatformTarget>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|x86' ">
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\x86\Release</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+    <NoStdLib>true</NoStdLib>
+    <UseVSHostingProcess>false</UseVSHostingProcess>
+    <PlatformTarget>x86</PlatformTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Microsoft.Xna.Framework, Version=2.0.0.0, Culture=neutral, PublicKeyToken=6d5c3888ef60e27d, processorArchitecture=x86">
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Microsoft.Xna.Framework.Game, Version=2.0.0.0, Culture=neutral, PublicKeyToken=6d5c3888ef60e27d, processorArchitecture=MSIL">
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="mscorlib">
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System">
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Data" />
+    <Reference Include="System.Xml" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Asteroid.cs">
+      <Name>Asteroid</Name>
+    </Compile>
+    <Compile Include="Bullet.cs">
+      <Name>Bullet</Name>
+    </Compile>
+    <Compile Include="Bum.cs">
+      <Name>Bum</Name>
+    </Compile>
+    <Compile Include="ObjectToDestroy.cs">
+      <Name>ObjectToDestroy</Name>
+    </Compile>
+    <Compile Include="BlackHole.cs">
+      <Name>BlackHole</Name>
+    </Compile>
+    <Compile Include="MiniRock.cs">
+      <Name>MiniRock</Name>
+    </Compile>
+    <Compile Include="Properties\AssemblyInfo.cs">
+      <Name>AssemblyInfo</Name>
+    </Compile>
+    <Compile Include="Program.cs">
+      <Name>Program</Name>
+    </Compile>
+    <Compile Include="GravityWell.cs">
+      <Name>GravityWell</Name>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Game.ico">
+      <Name>Game</Name>
+    </Content>
+    <Content Include="GameThumbnail.png">
+    </Content>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Asteroid.xnb">
+      <Name>Asteroid</Name>
+    </None>
+    <None Include="Asteroid2.xnb">
+      <Name>Asteroid2</Name>
+    </None>
+    <None Include="Asteroid3.xnb">
+      <Name>Asteroid3</Name>
+    </None>
+    <None Include="AstExp1.xnb">
+      <Name>AstExp1</Name>
+    </None>
+    <None Include="AstExp10.xnb">
+      <Name>AstExp10</Name>
+    </None>
+    <None Include="AstExp11.xnb">
+      <Name>AstExp11</Name>
+    </None>
+    <None Include="AstExp12.xnb">
+      <Name>AstExp12</Name>
+    </None>
+    <None Include="AstExp13.xnb">
+      <Name>AstExp13</Name>
+    </None>
+    <None Include="AstExp14.xnb">
+      <Name>AstExp14</Name>
+    </None>
+    <None Include="AstExp15.xnb">
+      <Name>AstExp15</Name>
+    </None>
+    <None Include="AstExp16.xnb">
+      <Name>AstExp16</Name>
+    </None>
+    <None Include="AstExp17.xnb">
+      <Name>AstExp17</Name>
+    </None>
+    <None Include="AstExp18.xnb">
+      <Name>AstExp18</Name>
+    </None>
+    <None Include="AstExp19.xnb">
+      <Name>AstExp19</Name>
+    </None>
+    <None Include="AstExp2.xnb">
+      <Name>AstExp2</Name>
+    </None>
+    <None Include="AstExp20.xnb">
+      <Name>AstExp20</Name>
+    </None>
+    <None Include="AstExp21.xnb">
+      <Name>AstExp21</Name>
+    </None>
+    <None Include="AstExp22.xnb">
+      <Name>AstExp22</Name>
+    </None>
+    <None Include="AstExp23.xnb">
+      <Name>AstExp23</Name>
+    </None>
+    <None Include="AstExp24.xnb">
+      <Name>AstExp24</Name>
+    </None>
+    <None Include="AstExp25.xnb">
+      <Name>AstExp25</Name>
+    </None>
+    <None Include="AstExp26.xnb">
+      <Name>AstExp26</Name>
+    </None>
+    <None Include="AstExp27.xnb">
+      <Name>AstExp27</Name>
+    </None>
+    <None Include="AstExp3.xnb">
+      <Name>AstExp3</Name>
+    </None>
+    <None Include="AstExp4.xnb">
+      <Name>AstExp4</Name>
+    </None>
+    <None Include="AstExp5.xnb">
+      <Name>AstExp5</Name>
+    </None>
+    <None Include="AstExp6.xnb">
+      <Name>AstExp6</Name>
+    </None>
+    <None Include="AstExp7.xnb">
+      <Name>AstExp7</Name>
+    </None>
+    <None Include="AstExp8.xnb">
+      <Name>AstExp8</Name>
+    </None>
+    <None Include="AstExp9.xnb">
+      <Name>AstExp9</Name>
+    </None>
+    <None Include="BackGroundTester.xnb">
+      <Name>BackGroundTester</Name>
+    </None>
+    <None Include="BlackHole0.xnb">
+      <Name>BlackHole0</Name>
+    </None>
+    <None Include="BlackHole1.xnb">
+      <Name>BlackHole1</Name>
+    </None>
+    <None Include="BlackHole2.xnb">
+      <Name>BlackHole2</Name>
+    </None>
+    <None Include="BlackHole3.xnb">
+      <Name>BlackHole3</Name>
+    </None>
+    <None Include="BlackHole4.xnb">
+      <Name>BlackHole4</Name>
+    </None>
+    <None Include="BlackHole5.xnb">
+      <Name>BlackHole5</Name>
+    </None>
+    <None Include="BlackHole6.xnb">
+      <Name>BlackHole6</Name>
+    </None>
+    <None Include="Bullet1.xnb">
+      <Name>Bullet1</Name>
+    </None>
+    <None Include="Bullet2.xnb">
+      <Name>Bullet2</Name>
+    </None>
+    <None Include="Bullet3.xnb">
+      <Name>Bullet3</Name>
+    </None>
+    <None Include="Bullet4.xnb">
+      <Name>Bullet4</Name>
+    </None>
+    <None Include="Bullet5.xnb">
+      <Name>Bullet5</Name>
+    </None>
+    <None Include="Bullet6.xnb">
+      <Name>Bullet6</Name>
+    </None>
+    <None Include="BulletEnd1.xnb">
+      <Name>BulletEnd1</Name>
+    </None>
+    <None Include="BulletEnd2.xnb">
+      <Name>BulletEnd2</Name>
+    </None>
+    <None Include="Bum1.xnb">
+      <Name>Bum1</Name>
+    </None>
+    <None Include="Bum2.xnb">
+      <Name>Bum2</Name>
+    </None>
+    <None Include="Bum3.xnb">
+      <Name>Bum3</Name>
+    </None>
+    <None Include="Bum4.xnb">
+      <Name>Bum4</Name>
+    </None>
+    <None Include="Bum5.xnb">
+      <Name>Bum5</Name>
+    </None>
+    <None Include="Bum6.xnb">
+      <Name>Bum6</Name>
+    </None>
+    <None Include="Bum7.xnb">
+      <Name>Bum7</Name>
+    </None>
+    <None Include="Bum8.xnb">
+      <Name>Bum8</Name>
+    </None>
+    <None Include="Bum9.xnb">
+      <Name>Bum9</Name>
+    </None>
+    <None Include="EngineFire1.xnb">
+      <Name>EngineFire1</Name>
+    </None>
+    <None Include="EngineFire2.xnb">
+      <Name>EngineFire2</Name>
+    </None>
+    <None Include="EngineFire3.xnb">
+      <Name>EngineFire3</Name>
+    </None>
+    <None Include="EngineFire4.xnb">
+      <Name>EngineFire4</Name>
+    </None>
+    <None Include="EngineFire5.xnb">
+      <Name>EngineFire5</Name>
+    </None>
+    <None Include="EngineFire6.xnb">
+      <Name>EngineFire6</Name>
+    </None>
+    <None Include="GameTest.application">
+      <Name>GameTest</Name>
+    </None>
+    <None Include="GameTest.exe.manifest">
+      <Name>GameTest.exe</Name>
+    </None>
+    <None Include="Gravity Well_TemporaryKey.pfx">
+      <Name>Gravity Well_TemporaryKey</Name>
+    </None>
+    <None Include="MinRock.xnb">
+      <Name>MinRock</Name>
+    </None>
+    <None Include="Ship.xnb">
+      <Name>Ship</Name>
+    </None>
+    <Content Include="GameTest.exe">
+      <Name>GameTest</Name>
+    </Content>
+    <Content Include="GameTest.pdb">
+      <Name>GameTest</Name>
+    </Content>
+  </ItemGroup>
+  <ItemGroup>
+    <BootstrapperPackage Include="Microsoft.Net.Framework.2.0">
+      <Visible>False</Visible>
+      <ProductName>.NET Framework 2.0</ProductName>
+      <Install>true</Install>
+    </BootstrapperPackage>
+  </ItemGroup>
+  <ItemGroup>
+    <NestedContentProject Include="Content.contentproj">
+      <Project>{1e6dc40b-200a-4074-97d4-df891e531549}</Project>
+      <Visible>False</Visible>
+    </NestedContentProject>
+  </ItemGroup>
+  <Import Project="$(MSBuildBinPath)\Microsoft.CSharp.targets" />
+  <!-- To modify your build process, add your task inside one of the targets below and uncomment it. 
+       Other similar extension points exist, see Microsoft.Common.targets.
+  <Target Name="BeforeBuild">
+  </Target>
+  <Target Name="AfterBuild">
+  </Target>
+  -->
+  <ProjectExtensions>
+    <VisualStudio>
+    </VisualStudio>
+  </ProjectExtensions>
+  <Import Project="$(MSBuildExtensionsPath)\Microsoft\XNA Game Studio\v2.0\Microsoft.Xna.GameStudio.Common.targets" />
+  <Import Project="$(MSBuildExtensionsPath)\Microsoft\XNA Game Studio\v2.0\Microsoft.Xna.GameStudio.NestedContent.targets" />
+</Project>
