@@ -25,6 +25,11 @@ internal sealed class YakHost : IApplication
     private IDrawStage? _drawStage;
     private ICamera2D? _camera;
 
+    // F3 background (P6): Neb blurred by RadialBlurFragment into its own Neb-sized target, which the
+    // step-0 "Neb" quad then samples instead of the plain texture.
+    private ICustomShaderStage? _blurStage;
+    private IRenderTarget? _nebBlurred;
+
     // --capture: one fixed step per Update, a surface readback every CaptureEverySteps steps.
     public const int CaptureEverySteps = 60;
     // Provisional: how many extra updates to wait for outstanding readbacks after the last step
@@ -97,6 +102,15 @@ internal sealed class YakHost : IApplication
         }
         _sprites = new SpriteLayer(sizes);
 
+        // Blur target at Neb's own size (768x576): a surface separate from the Neb source and _surface,
+        // since Yak2D throws when one surface is both input and target.
+        _nebBlurred = yak.Surfaces.CreateRenderTarget((uint)sizes["Neb"].X, (uint)sizes["Neb"].Y);
+        // GLSL 450 embedded as Shaders/RadialBlurFragment.glsl, compiled at runtime; one texture uniform
+        // (Texture_Texture at binding 0, Sampler_Texture at binding 1), no data uniform.
+        _blurStage = yak.Stages.CreateCustomShaderStage(RadialBlur.ShaderName, AssetSourceEnum.Embedded,
+            new[] { new ShaderUniformDescription { Name = "Texture", UniformType = ShaderUniformType.Texture, SizeInBytes = 0 } },
+            BlendState.Override, useSpirvCompile: true);
+
         // BlendState.Alpha: non-premultiplied SrcAlpha / InvSrcAlpha, as XNA 2's SpriteBlendMode.AlphaBlend.
         _drawStage = yak.Stages.CreateDrawStage(true, BlendState.Alpha);
         _camera = yak.Cameras.CreateCamera2D(Letterbox.VirtualWidth, Letterbox.VirtualHeight, 1f);
@@ -145,9 +159,11 @@ internal sealed class YakHost : IApplication
         else PlayfieldRenderer.Draw(_sprites, _game.Sim, _game.DisplayBackground);
 
         // Position is the quad centre in screen space (centre origin, y up; provisional, see SpriteMath.XnaToYak).
+        // The "Neb" quad (only drawn when DisplayBackground is on) samples the blurred target.
         foreach (var q in _sprites.Quads)
         {
-            drawing.Helpers.DrawTexturedQuad(_drawStage, CoordinateSpace.Screen, _textures[q.Texture], q.Tint,
+            ITexture tex = q.Texture == "Neb" && _nebBlurred != null ? _nebBlurred : _textures[q.Texture];
+            drawing.Helpers.DrawTexturedQuad(_drawStage, CoordinateSpace.Screen, tex, q.Tint,
                 q.CentreYak, q.Width, q.Height, q.Depth, q.Layer, q.Rotation,
                 0f, 0f, 1f, 1f, TextureCoordinateMode.None);
         }
@@ -156,6 +172,11 @@ internal sealed class YakHost : IApplication
     public void Rendering(IRenderQueue queue, IRenderTarget windowRenderTarget)
     {
         if (_surface == null) return;
+
+        // F3 on: blur Neb into its own target before the draw stage samples it. Only one texture
+        // uniform is declared, so slots 1-3 are null. Off: nothing queued, same path as P4.
+        if (_game.DisplayBackground && _blurStage != null && _nebBlurred != null)
+            queue.CustomShader(_blurStage, _textures["Neb"], null, null, null, _nebBlurred);
 
         queue.ClearColour(_surface, Colour.Black);
         if (_drawStage != null && _camera != null) queue.Draw(_drawStage, _camera, _surface);

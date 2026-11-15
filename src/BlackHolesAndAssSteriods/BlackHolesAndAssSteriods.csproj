@@ -22,6 +22,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- GLSL 450 text compiled at runtime by Yak2D (useSpirvCompile: true); no .spv. -->
+    <EmbeddedResource Include="Shaders\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="BlackHolesAndAssSteriods.Tests" />
   </ItemGroup>
 

@@ -84,7 +84,8 @@ public static class PlayfieldRenderer
     /// </summary>
     public static void Draw(SpriteLayer sprites, Simulation sim, bool displayBackground)
     {
-        // Background at its own size, top left (1382). P6 adds the radial blur.
+        // Background at its own size, top left (1382). YakHost swaps in the radial-blurred Neb
+        // surface (RadialBlur / Shaders/RadialBlurFragment.glsl) when it submits this quad.
         if (displayBackground)
         {
             var neb = sprites.SizeOf("Neb");
