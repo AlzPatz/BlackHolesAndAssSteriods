@@ -457,10 +457,22 @@ public class SimulationTests
     {
         var game = new Game(seed: 1);
         var src = new FakeInputSource();
+
+        // Leave the menu: the Enter step itself does not run the sim.
+        src.Keys.Add(Key.Enter);
+        game.Tick(1f / 60f, src);
+        Assert.False(game.Menu);
+        Assert.Empty(game.Sim.AsteroidList);
+
+        // Releasing Enter is the first play step: the sim runs and spawns its first asteroid.
+        src.Clear();
+        game.Tick(1f / 60f, src);
+        Assert.Single(game.Sim.AsteroidList);
+        Assert.Equal(0f, game.Sim.RotationSpeed);
+
         src.Keys.Add(Key.Left);
         Assert.Equal(1, game.Tick(1f / 60f, src));
         Assert.Equal(-0.12f / 1.1f, game.Sim.RotationSpeed, 1e-6f);
-        Assert.Single(game.Sim.AsteroidList);
 
         src.Clear();
         src.Keys.Add(Key.OemPlus);

@@ -140,6 +140,8 @@ internal sealed class YakHost : IApplication
 
         _sprites.BeginFrame();
         if (_options.SpriteTest) SpriteTestScene.Draw(_sprites);
+        // Menu: only the original art, stretched to the full virtual screen (1794).
+        else if (_game.Menu) _sprites.DrawStretched("menu", 0, 0, Letterbox.VirtualWidth, Letterbox.VirtualHeight);
         else PlayfieldRenderer.Draw(_sprites, _game.Sim, _game.DisplayBackground);
 
         // Position is the quad centre in screen space (centre origin, y up; provisional, see SpriteMath.XnaToYak).

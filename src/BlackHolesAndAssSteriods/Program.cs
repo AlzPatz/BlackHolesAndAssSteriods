@@ -52,7 +52,9 @@ static class Program
         var options = LaunchOptions.Parse(args);
         var game = new GravityWell(
             seed: options.Capture ? CaptureSeed : null,
-            soundFactory: () => new MiniAudioSoundBackend());
+            soundFactory: () => new MiniAudioSoundBackend(),
+            // --capture feeds idle input and could never press Enter, so it starts in play.
+            startInMenu: !options.Capture);
         YakHost.Run(game, options);
     }
 }

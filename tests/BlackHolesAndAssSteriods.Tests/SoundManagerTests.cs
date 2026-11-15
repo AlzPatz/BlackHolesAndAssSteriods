@@ -13,7 +13,9 @@ internal sealed class RecordingSoundBackend : ISoundBackend
 
     public void Load(string name, string path, bool loop, float volume) => Loads.Add(new LoadCall(name, path, loop, volume));
     public void Play(string name) => Played.Add(name);
-    public void Stop(string name) { }
+    public List<string> Stopped { get; } = new();
+
+    public void Stop(string name) => Stopped.Add(name);
     public void SetVolume(string name, float volume) { }
     public void SetLoop(string name, bool loop) { }
     public void SetMasterVolume(float volume) { }
@@ -45,7 +47,7 @@ public class SoundManagerTests
     [InlineData("IM", true, 1.0f)]
     [InlineData("BG", true, 1.0f)]
     [InlineData("fire2", false, 0.25f)]
-    [InlineData("thrusters", false, 0.25f)]
+    [InlineData("thrusters", true, 0.25f)]
     [InlineData("explosion", false, 0.25f)]
     [InlineData("exphitast", false, 0.25f)]
     public void LoopAndVolumePerSound(string name, bool loop, float volume)
@@ -56,6 +58,36 @@ public class SoundManagerTests
         var load = Assert.Single(backend.Loads, l => l.Name == name);
         Assert.Equal(loop, load.Loop);
         Assert.Equal(volume, load.Volume);
+    }
+
+    [Fact]
+    public void SoundSettingsValues()
+    {
+        Assert.Equal(1.0f, SoundSettings.IMVolume);
+        Assert.Equal(1.0f, SoundSettings.BGVolume);
+        Assert.Equal(0.25f, SoundSettings.Fire2Volume);
+        Assert.Equal(0.25f, SoundSettings.ThrustersVolume);
+        Assert.Equal(0.25f, SoundSettings.ExplosionVolume);
+        Assert.Equal(0.25f, SoundSettings.ExphitastVolume);
+
+        Assert.True(SoundSettings.Loops("IM"));
+        Assert.True(SoundSettings.Loops("BG"));
+        Assert.True(SoundSettings.Loops("thrusters"));
+        Assert.False(SoundSettings.Loops("fire2"));
+        Assert.False(SoundSettings.Loops("explosion"));
+        Assert.False(SoundSettings.Loops("exphitast"));
+
+        foreach (var name in SoundManager.Names)
+            Assert.InRange(SoundSettings.Volume(name), 0f, 1f);
+    }
+
+    [Fact]
+    public void StopAllStopsEverySound()
+    {
+        var backend = new RecordingSoundBackend();
+        var sm = SoundManager.Create(() => backend, "base");
+        sm.StopAll();
+        Assert.Equal(Expected.OrderBy(n => n), backend.Stopped.OrderBy(n => n));
     }
 
     [Fact]

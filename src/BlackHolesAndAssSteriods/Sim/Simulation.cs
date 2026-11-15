@@ -17,6 +17,8 @@ public record struct SimInput
     public bool KeyUp { get; init; }
     /// <summary>Fire held, keyboard Space or pad A (legacy 1258, 1305).</summary>
     public bool Fire { get; init; }
+    /// <summary>Keyboard Space held; only keyboard shots play fire2 (1347); pad A is silent (1258-1299).</summary>
+    public bool KeyFire { get; init; }
     public bool AddBlackHole { get; init; }
     public bool RemoveBlackHole { get; init; }
     public bool AsteroidTargetUp { get; init; }
@@ -98,7 +100,7 @@ public sealed class Simulation
     public int NumberOfAsteroidsDestroyed = 0;
 
     /// <summary>
-    /// Sound outlet: the cue names ("explosion", "exphitast") the original played during the
+    /// Sound outlet: the cue names ("fire2", "explosion", "exphitast") the original played during the
     /// last Step, in order. Cleared at the start of every Step; the game drains it after.
     /// </summary>
     public List<string> SoundEvents { get; } = new();
@@ -715,6 +717,9 @@ public sealed class Simulation
                 int rotation = (int)((360.0 / 2 * Math.PI) * ShipRotation);
 
                 BulletList.Add(new Bullet(txposition, typosition, txspeed, tyspeed, rotation));
+
+                // Only the keyboard branch played fire2 (1347); the pad branch is silent.
+                if (input.KeyFire) SoundEvents.Add("fire2");
             }
         }
     }
