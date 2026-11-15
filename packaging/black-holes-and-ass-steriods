@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Launcher for the published game: runs GameTest.dll from this script's own folder.
+set -euo pipefail
+
+here="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+cd "$here"
+
+if ! command -v dotnet >/dev/null 2>&1; then
+    echo "dotnet not found; install the .NET 10 runtime (e.g. dnf install dotnet-runtime-10.0)" >&2
+    exit 1
+fi
+
+exec dotnet GameTest.dll "$@"

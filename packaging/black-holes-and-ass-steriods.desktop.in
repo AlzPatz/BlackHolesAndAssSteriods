@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Black Holes And Ass Steriods
+Comment=Fly, shoot and juggle black holes in an asteroids-style sandbox
+Exec=@DIR@/black-holes-and-ass-steriods
+Icon=@DIR@/black-holes-and-ass-steriods.png
+Categories=Game;ArcadeGame;
+Terminal=false

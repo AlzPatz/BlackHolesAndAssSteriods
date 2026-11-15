@@ -22,6 +22,14 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Linux release files, flat in the publish root (packaging/publish.sh). -->
+    <None Include="..\..\packaging\black-holes-and-ass-steriods" Link="black-holes-and-ass-steriods" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\packaging\black-holes-and-ass-steriods.desktop.in" Link="black-holes-and-ass-steriods.desktop.in" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\packaging\install-desktop.sh" Link="install-desktop.sh" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\assets\textures\GameThumbnail.png" Link="black-holes-and-ass-steriods.png" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- GLSL 450 text compiled at runtime by Yak2D (useSpirvCompile: true); no .spv. -->
     <EmbeddedResource Include="Shaders\**" LogicalName="GameTest.Shaders.%(Filename)%(Extension)" />
   </ItemGroup>
