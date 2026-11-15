@@ -33,12 +33,25 @@ public class RadialBlurTests
         Assert.InRange(taps[15].Y, 0.5 - Tol, 0.5 + Tol);
     }
 
+    // Yak2D 1.3.0 loads embedded shaders as "<assembly name>.Shaders.<name>.glsl". With RootNamespace
+    // GravityWell, MSBuild's default name was GravityWell.Shaders.RadialBlurFragment.glsl and startup
+    // crashed ("Fragment Shader: RadialBlurFragment failed to Load"); the csproj sets LogicalName.
+    private const string ShaderResourceName = "GameTest.Shaders.RadialBlurFragment.glsl";
+
+    [Fact]
+    public void EmbeddedShaderResourceNameMatchesYak2DLookup()
+    {
+        var asm = typeof(global::GravityWell.GravityWell).Assembly;
+
+        Assert.Contains(ShaderResourceName, asm.GetManifestResourceNames());
+        Assert.Equal(asm.GetName().Name + ".Shaders." + RadialBlur.ShaderName + ".glsl", ShaderResourceName);
+    }
+
     [Fact]
     public void EmbeddedShaderDeclaresTextureAtBinding0BeforeSamplerAtBinding1()
     {
-        var asm = typeof(RadialBlur).Assembly;
-        var name = asm.GetManifestResourceNames()
-            .Single(n => n.EndsWith(RadialBlur.ShaderName + ".glsl", StringComparison.Ordinal));
+        var asm = typeof(global::GravityWell.GravityWell).Assembly;
+        var name = ShaderResourceName;
 
         string src;
         using (var stream = asm.GetManifestResourceStream(name)!)

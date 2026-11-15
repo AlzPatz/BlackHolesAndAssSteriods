@@ -23,7 +23,7 @@
 
   <ItemGroup>
     <!-- GLSL 450 text compiled at runtime by Yak2D (useSpirvCompile: true); no .spv. -->
-    <EmbeddedResource Include="Shaders\**" />
+    <EmbeddedResource Include="Shaders\**" LogicalName="GameTest.Shaders.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>
