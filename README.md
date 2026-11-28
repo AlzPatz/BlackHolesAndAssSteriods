@@ -30,23 +30,6 @@ From `InputMap.Bindings` in `src/BlackHolesAndAssSteriods/Input/InputMap.cs`.
 | Control assist | F2 | left stick click |
 | Nebula background | **F3** | right stick click |
 
-Launch options (`Program.cs`): `--sprite-test` shows the sprite test view; `--capture <dir> --frames N` runs N fixed steps with idle input and writes PNG frames to `<dir>`.
-
-## Build, test, publish
-
-```
-dotnet build BlackHolesAndAssSteriods.slnx -p:NuGetAudit=false
-dotnet test BlackHolesAndAssSteriods.slnx -p:NuGetAudit=false
-bash packaging/publish.sh [outdir]
-```
-
-`publish.sh` builds a framework-dependent release (no RuntimeIdentifier; the machine needs the .NET 10 runtime) into `dist/black-holes-and-ass-steriods` by default. It refuses `/`, `$HOME` and any non-empty folder that lacks its `.bhas-release` marker. From the publish folder:
-
-- `./black-holes-and-ass-steriods` starts the game.
-- `./install-desktop.sh` adds a menu entry for the current user (`~/.local/share/applications/black-holes-and-ass-steriods.desktop`, no root).
-
-With no audio device the game runs silently: `SoundManager` falls back to `SilentSoundBackend`.
-
 ## `legacy/`
 
 The preserved original source, kept for reference only. It is not part of the solution and is not built.
