@@ -18,6 +18,16 @@ A 2007–08 XNA sandbox: you fly a ship around the screen, shoot asteroids, and 
 | ![Bullets and asteroid explosion](docs/screenshots/03-bullets-explosion.png)<br>A line of bullets ending in an asteroid explosion | ![Black holes](docs/screenshots/04-black-holes.png)<br>Three black holes pulling in debris |
 | ![Detonate all](docs/screenshots/05-detonate-all.png)<br>Detonate all (End): every asteroid goes at once | ![Nebula background](docs/screenshots/06-nebula.png)<br>F3 on: the radial-blurred nebula behind a firefight |
 
+### More gameplay
+
+Captured from scripted play. The capture build fires three times faster than the game (30 shots a second instead of 10) so the bullet streams show up at this size; the game itself is unchanged.
+
+| | | |
+|---|---|---|
+| ![Gameplay](docs/screenshots/01-play.png) | ![Gameplay](docs/screenshots/02-play.png) | ![Gameplay](docs/screenshots/03-play.png) |
+| ![Gameplay](docs/screenshots/04-play.png) | ![Gameplay, nebula on](docs/screenshots/05-play.png) | ![Gameplay, nebula on](docs/screenshots/06-play.png) |
+| ![Gameplay, nebula on](docs/screenshots/07-play.png) | ![Gameplay, nebula on](docs/screenshots/08-play.png) | ![Gameplay, nebula on](docs/screenshots/09-play.png) |
+
 ## Controls
 
 From `InputMap.Bindings` in `src/BlackHolesAndAssSteriods/Input/InputMap.cs`.
