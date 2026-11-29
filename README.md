@@ -14,9 +14,9 @@ A 2007–08 XNA sandbox: you fly a ship around the screen, shoot asteroids, and 
 
 | | |
 |---|---|
-| ![Title menu](docs/screenshots/01-menu.png)<br>The original title menu art | ![Ship firing near black holes](docs/screenshots/02-black-holes.png)<br>The ship firing near a cluster of black holes, with debris being pulled in |
-| ![Asteroid explosion](docs/screenshots/03-asteroid-explosion.png)<br>An asteroid blowing apart beside the ship | ![Explosion shockwave](docs/screenshots/04-shockwave.png)<br>A big explosion shockwave sweeping past the holes |
-| ![Detonate all](docs/screenshots/05-detonate-all.png)<br>Detonate all (End): every asteroid goes at once | ![Nebula background](docs/screenshots/06-nebula.png)<br>F3 on: the radial-blurred nebula behind play |
+| ![Title menu](docs/screenshots/01-menu.png)<br>The original title menu art (unchanged) | ![Ship firing](docs/screenshots/02-firing.png)<br>The ship firing a stream of bullets across the field |
+| ![Bullets and asteroid explosion](docs/screenshots/03-bullets-explosion.png)<br>A line of bullets ending in an asteroid explosion | ![Black holes](docs/screenshots/04-black-holes.png)<br>Three black holes pulling in debris |
+| ![Detonate all](docs/screenshots/05-detonate-all.png)<br>Detonate all (End): every asteroid goes at once | ![Nebula background](docs/screenshots/06-nebula.png)<br>F3 on: the radial-blurred nebula behind a firefight |
 
 ## Controls
 
